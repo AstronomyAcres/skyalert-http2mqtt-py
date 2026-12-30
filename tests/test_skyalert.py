@@ -136,11 +136,12 @@ class DerivedTest(unittest.TestCase):
         self.assertAlmostEqual(sa.sea_level_pressure(870.9, 1222, 12.7), 1007, delta=2)
 
     def test_adjusted_sky(self):
-        self.assertAlmostEqual(sa.adjusted_sky(-10, 20, (100, 0, 0, 0, 0, 0, 0)), -30)
-        self.assertAlmostEqual(sa.adjusted_sky(-10, 20, (33, 0, 0, 0, 0, 0, 0)), -16.6)
+        model = sa.SkyTemperatureModel
+        self.assertAlmostEqual(model(100, 0, 0, 0, 0, 0, 0).adjusted_sky(-10, 20), -30)
+        self.assertAlmostEqual(model(33, 0, 0, 0, 0, 0, 0).adjusted_sky(-10, 20), -16.6)
         # K6 / K7, near to and away from K2
-        self.assertAlmostEqual(sa.adjusted_sky(0, 5.5, (0, 50, 0, 0, 0, 10, 0)), -0.5)
-        self.assertAlmostEqual(sa.adjusted_sky(0, 15, (0, 50, 0, 0, 0, 10, 100)), -2)
+        self.assertAlmostEqual(model(0, 50, 0, 0, 0, 10, 0).adjusted_sky(0, 5.5), -0.5)
+        self.assertAlmostEqual(model(0, 50, 0, 0, 0, 10, 100).adjusted_sky(0, 15), -2)
 
 
 if __name__ == "__main__":

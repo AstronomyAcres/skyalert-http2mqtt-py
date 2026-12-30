@@ -17,7 +17,7 @@ import statistics
 import sys
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import astuple, dataclass
 from typing import Optional
 import SkyAlert as sa
 from SkyAlert import hass
@@ -29,6 +29,16 @@ WIND_LIST = 25
 SAMPLE_GAP = 1
 # Cycles without any reply before the availability turns "offline"
 MAX_FAILURES = 3
+
+# Published key -> its converted copies: ( key suffix, unit, factor, offset )
+_TEMP = ( ('_f', 'degF', 1.8, 32), )
+_TEMP_DIFFERENCE = ( ('_f', 'degF', 1.8, 0), )
+_SPEED = ( ('_mph', 'mph', 1 / sa.MPH_TO_KMH, 0), ('_ms', 'm/s', 1 / 3.6, 0) )
+CONVERSIONS = {
+    'ambient': _TEMP, 'skyir': _TEMP, 'clouds': _TEMP, 'dewpt': _TEMP,
+    'sky_delta': _TEMP_DIFFERENCE, 'dew_delta': _TEMP_DIFFERENCE,
+    'wind': _SPEED, 'gust': _SPEED,
+}
 
 def signal_handler(signum, frame): # pylint: disable=unused-argument
     """Exit cleanly on SIGINT / SIGTERM"""
@@ -42,7 +52,7 @@ class Settings: # pylint: disable=too-many-instance-attributes
     interval: float = 15
     samples: int = 3
     elevation: Optional[float] = None
-    sky_model: tuple = (33, 0, 0, 0, 0, 0, 0)
+    sky_model: sa.SkyTemperatureModel = sa.SkyTemperatureModel()
     cloud_delta: float = 17
     rain_dry: float = 990
     rain_wet: float = 970
@@ -118,6 +128,10 @@ class Bridge: # pylint: disable=too-many-instance-attributes
                 entry['unit'] = unit
             entry.update(extra)
             out[key] = entry
+            for suffix, to_unit, factor, offset in CONVERSIONS.get(key, ()):
+                # from the value before rounding
+                out[key + suffix] = { 'name': name, 'unit': to_unit,
+                                      'value': round(value * factor + offset, digits) }
 
         mean = { k: statistics.fmean(v) for k, v in lists.items() }
         # one of the samples: an average could show a state that never was
@@ -154,7 +168,7 @@ class Bridge: # pylint: disable=too-many-instance-attributes
         limit = self.settings.cloud_delta
         add('cloud_state', 'Cloud Condition', 'clear' if delta >= limit else 'cloudy',
             delta=round(delta, 1), limit=limit)
-        self.cloud_list.append(sa.adjusted_sky(skyir, ambient, self.settings.sky_model))
+        self.cloud_list.append(self.settings.sky_model.adjusted_sky(skyir, ambient))
         del self.cloud_list[:-CLOUD_LIST]
         add('clouds', 'Clouds', statistics.fmean(self.cloud_list), 'degC',
             cloud_list=[ round(c, 2) for c in self.cloud_list ])
@@ -320,6 +334,7 @@ class StdoutPublisher:
 def build_parser() -> argparse.ArgumentParser:
     """The command line options"""
     cfg = Settings()
+    default_k = astuple(cfg.sky_model)
     parser = argparse.ArgumentParser()
     parser.add_argument("-u", "--url", required=True,
                         help="Address of the SkyAlert, e.g. http://192.168.1.50:81")
@@ -335,10 +350,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("-r", "--retain", action='store_true', help="MQTT Retain?")
     parser.add_argument("-t", "--topic", default="skyalert",
                         help="MQTT topic prefix ( default: %(default)s )")
-    parser.add_argument("-k", "--sky-model", nargs=7, type=float, default=list(cfg.sky_model),
+    parser.add_argument("-k", "--sky-model", nargs=7, type=float, default=default_k,
                         metavar=("K1", "K2", "K3", "K4", "K5", "K6", "K7"),
                         help="Sky temperature correction coefficients, as for the CloudWatcher "
-                             "( default: " + " ".join(map(str, cfg.sky_model)) + " )")
+                             "( default: " + " ".join(map(str, default_k)) + " )")
     limits = parser.add_argument_group("conditions", "Limits of the published conditions. "
                                        "The defaults are Interactive Astronomy's.")
     limits.add_argument("--cloud-delta", type=float, metavar="DEGC", default=cfg.cloud_delta,
@@ -383,7 +398,7 @@ def settings_from(args, parser) -> Settings:
     if args.light_dark >= args.light_day:
         parser.error("--light-dark must be below --light-day")
     return Settings(interval=args.interval, samples=args.samples, elevation=args.elevation,
-                    sky_model=tuple(args.sky_model), cloud_delta=args.cloud_delta,
+                    sky_model=sa.SkyTemperatureModel(*args.sky_model), cloud_delta=args.cloud_delta,
                     rain_dry=args.rain_dry, rain_wet=args.rain_wet,
                     light_dark=args.light_dark, light_day=args.light_day)
 

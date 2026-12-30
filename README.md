@@ -40,6 +40,17 @@ skyalert/skyir {"name": "Sky IR Temp", "value": 0.74, "unit": "degC", "list": [0
 | `version`                | Firmware version, always retained                                     |
 | `availability`           | `online` / `offline`, always retained                                 |
 
+Temperatures and wind speeds are also published converted, under the key with a suffix, and in
+`status`:
+
+| Source                                | Converted copies                                         |
+|---------------------------------------|----------------------------------------------------------|
+| `ambient`, `skyir`, `clouds`, `dewpt` | `_f`: degF, e.g. `skyalert/ambient_f`                    |
+| `sky_delta`, `dew_delta`              | `_f`: degF, as a difference ( x 1.8, without the + 32 )  |
+| `wind`, `gust`                        | `_mph`: mph, `_ms`: m/s, e.g. `skyalert/wind_mph`        |
+
+Home Assistant gets the source values only, and converts them to your units itself.
+
 - `availability` turns `offline` when the SkyAlert has not replied for 3 updates, when the bridge
   stops, and when its connection to the broker is lost.
 - Nothing is published for a reading that is missing or impossible. With `-r` its last message
@@ -48,6 +59,15 @@ skyalert/skyir {"name": "Sky IR Temp", "value": 0.74, "unit": "degC", "list": [0
 - The conditions use the median of an update's samples, so one odd reading does not flip them.
 - The unit serves one connection at a time and refuses others. A failed read is tried 3 times, but
   avoid polling the unit from several programs.
+
+## Sky temperature model:
+`clouds` is the sky temperature corrected for the ambient temperature with Lunatico's model, the
+same as in cloudwatcher-serial2mqtt-py. Its coefficients are set with `-k K1 K2 K3 K4 K5 K6 K7`.
+The default, `33 0 0 0 0 0 0`, is Lunatico's for the CloudWatcher: the SkyAlert has another sky
+sensor, so it needs a model of its own. To tune it, see
+[Sky temperature model](https://github.com/AstronomyAcres/cloudwatcher-serial2mqtt-py#sky-temperature-model)
+there: on a clear day, `clouds` should stay level as the ambient temperature changes.
+`cloud_state` does not use the model.
 
 ## Wind speed:
 The formulas are the vendor's. The sensor type is found from the firmware version, or set with

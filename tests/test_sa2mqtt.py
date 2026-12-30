@@ -69,6 +69,27 @@ class BridgeTest(unittest.TestCase):
         self.assertEqual(set(last['status']), set(last) - { 'status', 'version' })
         self.assertTrue(all('epoch' in entry for entry in last['status'].values()))
 
+    def test_conversions(self):
+        last = self.cycle(reply(ambient=10, sky=-15, wind=520))[0].last
+        self.assertEqual((last['ambient_f']['value'], last['ambient_f']['unit']), (50, "degF"))
+        self.assertEqual(last['skyir_f']['value'], 5)
+        self.assertEqual(last['sky_delta']['value'], 25)
+        self.assertEqual(last['sky_delta_f']['value'], 45)      # a difference: no + 32
+        self.assertAlmostEqual(last['clouds_f']['value'], last['clouds']['value'] * 1.8 + 32,
+                               delta=0.15)
+        for key in ('wind', 'gust'):
+            speed = last[key]['value']
+            self.assertGreater(speed, 0)
+            self.assertAlmostEqual(last[key + '_mph']['value'], speed / 1.609344, delta=0.1)
+            self.assertAlmostEqual(last[key + '_ms']['value'], speed / 3.6, delta=0.1)
+        self.assertIn('wind_mph', last['status'])
+        self.assertIn('epoch', last['wind_mph'])
+
+    def test_sky_model_option(self):
+        model = sa.SkyTemperatureModel(100, 0, 0, 0, 0, 0, 0)
+        rec, _ = self.cycle(reply(ambient=10, sky=-15), sky_model=model)
+        self.assertEqual(rec.last['clouds']['value'], -25)
+
     def test_no_elevation(self):
         self.assertNotIn('relpress', self.cycle(reply())[0].last)
 
@@ -145,6 +166,8 @@ class OptionsTest(unittest.TestCase):
 
     def test_defaults(self):
         self.assertEqual(self.settings(), sa2mqtt.Settings())
+        self.assertEqual(self.settings("-k", *"80 50 20 30 80 0 0".split()).sky_model,
+                         sa.SkyTemperatureModel(80, 50, 20, 30, 80, 0, 0))
         self.assertEqual(sa2mqtt.build_parser().parse_args(["-u", "x"]).topic, "skyalert")
 
     def test_invalid(self):

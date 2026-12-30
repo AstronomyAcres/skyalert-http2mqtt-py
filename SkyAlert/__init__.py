@@ -10,7 +10,7 @@ firmware, ambient degC, sky degC, dampness, brightness, humidity %,
 wind sensor ( raw ), power ok, pressure ( Pa )
 '''
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 __author__ = "Michael J. Kidd"
 
 from dataclasses import dataclass
@@ -181,18 +181,31 @@ def sgn(value: float) -> int:
     return (value > 0) - (value < 0)
 
 
-def adjusted_sky(t_s: float, t_a: float, k: tuple) -> float:
+@dataclass(frozen=True)
+class SkyTemperatureModel:
     """
-    Sky temperature corrected for the ambient temperature: Lunatico's model with
-    coefficients K1..K7, the same as in cloudwatcher-serial2mqtt-py
+    Coefficients K1..K7 of Lunatico's sky temperature correction, as in
+    cloudwatcher-serial2mqtt-py. The default is Lunatico's, for the CloudWatcher.
     """
-    k_1, k_2, k_3, k_4, k_5, k_6, k_7 = k
-    diff = t_a - k_2 / 10
-    if abs(diff) < 1:
-        t_67 = sgn(k_6) * sgn(diff) * abs(diff)
-    else:
-        t_67 = k_6 / 10 * sgn(diff) * (math.log10(abs(diff)) + k_7 / 100)
-    return t_s - (k_1 / 100 * diff + k_3 / 100 * math.exp(t_a * k_4 / 1000) ** (k_5 / 100) + t_67)
+    k_1: float = 33
+    k_2: float = 0
+    k_3: float = 0
+    k_4: float = 0
+    k_5: float = 0
+    k_6: float = 0
+    k_7: float = 0
+
+    def adjusted_sky(self, t_s: float, t_a: float) -> float:
+        """Sky temperature t_s corrected for the ambient temperature t_a"""
+        diff = t_a - self.k_2 / 10
+        if abs(diff) < 1:
+            t_67 = sgn(self.k_6) * sgn(diff) * abs(diff)
+        else:
+            t_67 = self.k_6 / 10 * sgn(diff) * (math.log10(abs(diff)) + self.k_7 / 100)
+        t_d = (self.k_1 / 100 * diff
+               + self.k_3 / 100 * math.exp(t_a * self.k_4 / 1000) ** (self.k_5 / 100)
+               + t_67)
+        return t_s - t_d
 
 
 def dew_point(temp: float, hum: float) -> Optional[float]:
