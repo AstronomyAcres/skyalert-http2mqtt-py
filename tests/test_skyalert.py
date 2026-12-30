@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Michael J. Kidd
+
 """Tests for the decoding, on a simulated SkyAlert"""
 # pylint: disable=missing-function-docstring
 import http.server

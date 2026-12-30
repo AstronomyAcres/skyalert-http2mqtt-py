@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Michael J. Kidd
+
 '''
 Interactive Astronomy SkyAlert ( Ethernet version ) Python -to- MQTT Bridge
 by Michael J. Kidd

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Michael J. Kidd
+
 '''
 Reading and decoding of the Interactive Astronomy SkyAlert ( Ethernet version )
 See: https://github.com/AstronomyAcres/skyalert-http2mqtt-py

@@ -143,4 +143,9 @@ Home Assistant:
 The tests use a simulated SkyAlert, so no hardware is needed: `make test`
 
 ## License:
-GPL-3.0, see [LICENSE](LICENSE).
+Copyright (C) 2026 Michael J. Kidd
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License, version 3, as published by
+the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+[LICENSE](LICENSE) file for details.
