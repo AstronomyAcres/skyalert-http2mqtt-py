@@ -1,0 +1,4 @@
+[MAIN]
+# The package name is public: SkyAlert
+module-rgx=(SkyAlert|[a-z_][a-z0-9_]*)$
+

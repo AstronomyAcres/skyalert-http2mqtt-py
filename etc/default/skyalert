@@ -1,0 +1,4 @@
+# Options of sa2mqtt.py: see sa2mqtt.py --help
+# -u: address of the SkyAlert, -e: elevation in meters
+
+OPTS='-u http://192.168.1.50:81 -b localhost -i 15 -r -t skyalert'
