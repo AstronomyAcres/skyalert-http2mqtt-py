@@ -1,4 +1,4 @@
-"""Packaging for the SkyAlert library and sa2mqtt"""
+"""Packaging for the SkyAlert library and skyalert-http2mqtt"""
 import re
 from setuptools import setup
 
@@ -12,7 +12,7 @@ setup(
     url='https://github.com/AstronomyAcres/skyalert-http2mqtt-py',
     author='Michael J. Kidd',
     license='GPL-3.0',
-    scripts=['SkyAlert/sa2mqtt.py'],
+    scripts=['skyalert-http2mqtt.py'],
     packages=['SkyAlert'],
     install_requires=['paho-mqtt'],
     python_requires='>=3.9',

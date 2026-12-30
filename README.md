@@ -17,7 +17,7 @@ systemctl enable --now skyalert
 journalctl -u skyalert -f
 ```
 Without `-b` the readings are printed instead of published, to try it out:
-`python3 -m SkyAlert.sa2mqtt -u http://192.168.1.50:81`
+`python3 skyalert-http2mqtt.py -u http://192.168.1.50:81`
 
 ## Topics:
 Each reading is a JSON message on `<topic>/<key>`, and all of them together on `<topic>/status`:
@@ -90,7 +90,7 @@ with `/` replaced by `_`. Entities become unavailable without a reading for 5 up
 
 ## Syntax Help:
 ```
-usage: sa2mqtt.py [-h] -u URL [-b BROKER] [-e ELEVATION] [-i INTERVAL] [-n SAMPLES] [-r]
+usage: skyalert-http2mqtt.py [-h] -u URL [-b BROKER] [-e ELEVATION] [-i INTERVAL] [-n SAMPLES] [-r]
                   [-t TOPIC] [-k K1 K2 K3 K4 K5 K6 K7] [--cloud-delta DEGC] [--rain-dry VALUE]
                   [--rain-wet VALUE] [--light-dark VALUE] [--light-day VALUE]
                   [-a {auto,solid,analog,pulse}] [--wind-cal PERCENT] [--no-wind-auto-zero]

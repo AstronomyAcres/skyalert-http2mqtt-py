@@ -7,7 +7,7 @@ import unittest
 from unittest import mock
 
 import SkyAlert as sa
-from SkyAlert import hass, sa2mqtt
+from SkyAlert import bridge as sa_bridge, hass
 
 LINE = "Data-2.8mEp {ambient} {sky} {damp} {light} 25.93 {wind} {power} 87085.55"
 
@@ -38,7 +38,7 @@ class BridgeTest(unittest.TestCase):
     """Bridge on a fake device"""
 
     def setUp(self):
-        for patch in (mock.patch.object(sa2mqtt.time, "sleep"),
+        for patch in (mock.patch.object(sa_bridge.time, "sleep"),
                       contextlib.redirect_stdout(io.StringIO())):
             patch.__enter__() # pylint: disable=unnecessary-dunder-call
             self.addCleanup(patch.__exit__, None, None, None)
@@ -47,7 +47,7 @@ class BridgeTest(unittest.TestCase):
         rec = Recorder()
         device = mock.Mock()
         device.read.side_effect = replies
-        bridge = sa2mqtt.Bridge(device, rec, sa2mqtt.Settings(samples=len(replies), **settings))
+        bridge = sa_bridge.Bridge(device, rec, sa_bridge.Settings(samples=len(replies), **settings))
         bridge.cycle()
         return rec, bridge
 
@@ -122,7 +122,7 @@ class BridgeTest(unittest.TestCase):
         rec = Recorder()
         device = mock.Mock()
         device.read.side_effect = [sa.SkyAlertException("x")] * 4 + [reply()]
-        bridge = sa2mqtt.Bridge(device, rec, sa2mqtt.Settings(samples=1))
+        bridge = sa_bridge.Bridge(device, rec, sa_bridge.Settings(samples=1))
         for _ in range(4):
             bridge.cycle()
         self.assertEqual(rec.last, {})
@@ -160,15 +160,15 @@ class OptionsTest(unittest.TestCase):
     """Command line"""
 
     def settings(self, *argv):
-        parser = sa2mqtt.build_parser()
+        parser = sa_bridge.build_parser()
         with contextlib.redirect_stderr(io.StringIO()):
-            return sa2mqtt.settings_from(parser.parse_args(["-u", "x", *argv]), parser)
+            return sa_bridge.settings_from(parser.parse_args(["-u", "x", *argv]), parser)
 
     def test_defaults(self):
-        self.assertEqual(self.settings(), sa2mqtt.Settings())
+        self.assertEqual(self.settings(), sa_bridge.Settings())
         self.assertEqual(self.settings("-k", *"80 50 20 30 80 0 0".split()).sky_model,
                          sa.SkyTemperatureModel(80, 50, 20, 30, 80, 0, 0))
-        self.assertEqual(sa2mqtt.build_parser().parse_args(["-u", "x"]).topic, "skyalert")
+        self.assertEqual(sa_bridge.build_parser().parse_args(["-u", "x"]).topic, "skyalert")
 
     def test_invalid(self):
         for argv in (["-n", "0"], ["-i", "1"], ["--rain-dry", "960"], ["--light-day", "100"]):

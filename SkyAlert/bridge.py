@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 '''
 Interactive Astronomy SkyAlert ( Ethernet version ) Python -to- MQTT Bridge
 by Michael J. Kidd
@@ -431,6 +430,3 @@ def main(argv=None):
         Bridge(sa.SkyAlert(args.url), publish, settings, wind=wind, discovery=discovery).run()
     finally:
         publish.close()
-
-if __name__ == "__main__":
-    main()

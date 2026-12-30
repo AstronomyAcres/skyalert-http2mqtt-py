@@ -1,4 +1,4 @@
 [MAIN]
-# The package name is public: SkyAlert
-module-rgx=(SkyAlert|[a-z_][a-z0-9_]*)$
+# The package and command names are public: SkyAlert, skyalert-http2mqtt
+module-rgx=(SkyAlert|skyalert-http2mqtt|[a-z_][a-z0-9_]*)$
 

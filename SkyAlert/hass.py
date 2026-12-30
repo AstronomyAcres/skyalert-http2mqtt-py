@@ -1,5 +1,5 @@
 '''
-Home Assistant MQTT discovery for sa2mqtt
+Home Assistant MQTT discovery for skyalert-http2mqtt
 
 Publishes a retained discovery config for each reading the SkyAlert delivered.
 See https://www.home-assistant.io/integrations/mqtt/#mqtt-discovery
@@ -83,7 +83,7 @@ class Discovery: # pylint: disable=too-many-instance-attributes,too-few-public-m
                  name: Optional[str] = None, expire_after: int = 120):
         """
         publish_topic: callable(full_topic, payload_dict, retain)
-        topic:         sa2mqtt topic prefix, e.g. skyalert
+        topic:         skyalert-http2mqtt topic prefix, e.g. skyalert
         expire_after:  seconds without a reading before an entity is unavailable
         """
         self.publish_topic = publish_topic
@@ -110,7 +110,8 @@ class Discovery: # pylint: disable=too-many-instance-attributes,too-few-public-m
                 'availability_topic': f"{self.topic}/availability",
                 'expire_after': self.expire_after,
                 'device': device,
-                'origin': { 'name': 'sa2mqtt', 'sw_version': __version__, 'support_url': REPO },
+                'origin': { 'name': 'skyalert-http2mqtt', 'sw_version': __version__,
+                            'support_url': REPO },
                 **fields }
             topic = f"{self.prefix}/{component}/{self.node}/{key}{suffix}/config"
             if self.sent.get(topic) != cfg:
